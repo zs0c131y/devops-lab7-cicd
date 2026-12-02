@@ -1,0 +1,12 @@
+node_modules
+dist
+reports
+evidence
+jenkins
+.git
+.github
+.gitlab-ci.yml
+Jenkinsfile
+*.md
+*.docx
+.env

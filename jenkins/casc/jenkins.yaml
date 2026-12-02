@@ -1,0 +1,38 @@
+jenkins:
+  systemMessage: "DevOps Lab 7: Jenkins configured as code. Job lab7-cicd builds, tests and deploys the lab7-cicd service."
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          name: "Lab 7 Admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true
+
+unclassified:
+  location:
+    url: "http://localhost:8080/"
+
+jobs:
+  - script: >
+      pipelineJob('lab7-cicd') {
+        displayName('Lab 7 CI/CD Pipeline')
+        description('Checkout, install, lint, test, build, Docker image, staging deploy and smoke test, production deploy with rollback. Source: ${LAB7_REPO_URL}')
+        logRotator { numToKeep(15) }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('${LAB7_REPO_URL}') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

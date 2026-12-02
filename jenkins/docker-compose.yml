@@ -1,0 +1,29 @@
+name: lab7-jenkins
+
+services:
+  jenkins:
+    build: .
+    image: lab7-jenkins:latest
+    container_name: lab7-jenkins
+    restart: unless-stopped
+    # Root lets the pipeline use the host Docker socket on Docker Desktop.
+    # This is acceptable for a local lab; a shared Jenkins should use a
+    # dedicated build agent instead.
+    user: root
+    ports:
+      - "8080:8080"
+    environment:
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?Set JENKINS_ADMIN_PASSWORD in jenkins/.env}
+      LAB7_REPO_URL: ${LAB7_REPO_URL:?Set LAB7_REPO_URL in jenkins/.env}
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - lab7-net
+
+volumes:
+  jenkins_home:
+
+networks:
+  lab7-net:
+    name: lab7-net

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lab 7 CI/CD Task Board</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Lab 7 CI/CD Task Board</h1>
+      <p class="sub">DevOps Lab 7 &middot; Built, tested and deployed by Jenkins and GitHub Actions</p>
+    </header>
+
+    <main>
+      <section class="card" aria-labelledby="build-heading">
+        <h2 id="build-heading">Deployed build</h2>
+        <dl id="build-info">
+          <dt>Environment</dt><dd data-key="environment">&hellip;</dd>
+          <dt>Pipeline</dt><dd data-key="pipeline">&hellip;</dd>
+          <dt>Version</dt><dd data-key="version">&hellip;</dd>
+          <dt>Commit</dt><dd data-key="commit">&hellip;</dd>
+          <dt>Build</dt><dd data-key="build">&hellip;</dd>
+          <dt>Built at</dt><dd data-key="builtAt">&hellip;</dd>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="tasks-heading">
+        <h2 id="tasks-heading">Tasks</h2>
+        <p id="mode" class="mode"></p>
+        <form id="task-form">
+          <label for="task-title" class="visually-hidden">New task</label>
+          <input id="task-title" name="title" maxlength="200" placeholder="Add a task" required />
+          <button type="submit">Add</button>
+        </form>
+        <ul id="task-list"></ul>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

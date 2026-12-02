@@ -1,0 +1,104 @@
+# DevOps Lab 7: the same pipeline written for GitLab CI/CD.
+# It mirrors the Jenkins and GitHub Actions pipelines stage for stage:
+#   build -> test -> package -> deploy_staging -> deploy_production
+# Push this repository to GitLab to run it. Pages publishes the production site.
+
+stages:
+  - build
+  - test
+  - package
+  - deploy_staging
+  - deploy_production
+
+default:
+  image: node:24-alpine
+  cache:
+    key:
+      files: [package-lock.json]
+    paths: [.npm/]
+  before_script:
+    - npm ci --cache .npm --prefer-offline --no-audit --no-fund
+
+variables:
+  IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+
+lint:
+  stage: build
+  script:
+    - npm run lint
+
+build:
+  stage: build
+  variables:
+    GIT_COMMIT: $CI_COMMIT_SHA
+    BUILD_NUMBER: $CI_PIPELINE_IID
+    PIPELINE: gitlab-ci
+    DEPLOY_ENV: production
+  script:
+    - npm run build
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
+
+unit_test:
+  stage: test
+  script:
+    - npm run test:ci
+  artifacts:
+    when: always
+    reports:
+      junit: reports/junit.xml
+
+docker_image:
+  stage: package
+  image: docker:cli
+  services:
+    - docker:dind
+  cache: []
+  before_script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - >
+      docker build
+      --build-arg GIT_COMMIT=$CI_COMMIT_SHA
+      --build-arg BUILD_NUMBER=$CI_PIPELINE_IID
+      --build-arg PIPELINE=gitlab-ci
+      -t $IMAGE -t $CI_REGISTRY_IMAGE:latest .
+    - docker push $IMAGE
+    - docker push $CI_REGISTRY_IMAGE:latest
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+deploy_staging:
+  stage: deploy_staging
+  image: docker:cli
+  services:
+    - name: docker:dind
+      alias: docker
+  cache: []
+  before_script:
+    - apk add --no-cache nodejs
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    - docker run -d --name lab7-staging -p 3000:3000 -e DEPLOY_ENV=staging $IMAGE
+    - node scripts/smoke-test.js http://docker:3000 $CI_COMMIT_SHA
+  environment:
+    name: staging
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+pages:
+  stage: deploy_production
+  cache: []
+  before_script: []
+  script:
+    # GitLab Pages serves ./public, so swap the source folder for the build.
+    - rm -rf public && mv dist public
+  artifacts:
+    paths: [public]
+  environment:
+    name: production
+    url: $CI_PAGES_URL
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual

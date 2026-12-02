@@ -1,0 +1,26 @@
+﻿{
+  "name": "lab7-cicd",
+  "version": "1.0.0",
+  "description": "DevOps Lab 7: a small Node.js task service built, tested and deployed by Jenkins and GitHub Actions pipelines",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "pretest:ci": "node -e \"require('node:fs').mkdirSync('reports', { recursive: true })\"",
+    "test:ci": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit.xml \"test/**/*.test.js\"",
+    "build": "node scripts/build.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "author": "Adarsh Gupta (2547106)",
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
+  }
+}

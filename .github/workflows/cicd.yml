@@ -1,0 +1,217 @@
+# DevOps Lab 7: GitHub Actions CI/CD pipeline
+#
+#   build-test  ->  docker-image  ->  deploy-staging  ->  deploy-production
+#   (lint, unit     (build + push     (run the pushed     (publish the static
+#    tests, build)   to GHCR)          image, smoke test)  build to GitHub Pages)
+#
+# Pull requests run CI only (build-test + image build without push).
+# Pushes to main run the full pipeline through production.
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cicd-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '24'
+  REGISTRY: ghcr.io
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:ci
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-report
+          path: reports/junit.xml
+
+      - name: Build static bundle
+        env:
+          GIT_COMMIT: ${{ github.sha }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          PIPELINE: github-actions
+          DEPLOY_ENV: production
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  docker-image:
+    name: Docker image
+    needs: build-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.ref }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}
+          tags: |
+            type=sha,format=long,prefix=
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=1.0.0
+            GIT_COMMIT=${{ github.sha }}
+            BUILD_NUMBER=${{ github.run_number }}
+            PIPELINE=github-actions
+            BUILD_TIME=${{ github.event.head_commit.timestamp }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Record image reference
+        id: image
+        run: |
+          IMAGE="${REGISTRY}/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}"
+          echo "ref=${IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "### Image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${IMAGE}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: docker-image
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy the released image
+        env:
+          IMAGE: ${{ needs.docker-image.outputs.image }}
+        run: |
+          docker pull "$IMAGE"
+          docker run -d --name lab7-staging -p 3000:3000 -e DEPLOY_ENV=staging "$IMAGE"
+          docker ps --filter name=lab7-staging
+
+      - name: Smoke test staging
+        run: node scripts/smoke-test.js http://localhost:3000 "$GITHUB_SHA"
+
+      - name: Container logs
+        if: always()
+        run: docker logs lab7-staging || true
+
+  deploy-production:
+    name: Deploy to production (GitHub Pages)
+    needs: [build-test, deploy-staging]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      - name: Verify production
+        env:
+          URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "${URL}version.json" -o version.json && grep -q "$GITHUB_SHA" version.json; then
+              cat version.json
+              echo "Production serves commit $GITHUB_SHA"
+              exit 0
+            fi
+            echo "Waiting for ${URL} (attempt $i)"
+            sleep 6
+          done
+          echo "Production did not serve the expected build"
+          exit 1
