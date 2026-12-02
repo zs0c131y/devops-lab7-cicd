@@ -71,6 +71,25 @@ describe('task API', () => {
     assert.equal(missing.status, 404);
   });
 
+  test('filters tasks by completion state', async () => {
+    const post = (title) =>
+      fetch(`${baseUrl}/api/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      }).then((r) => r.json());
+    const open = await post('open task');
+    const finished = await post('finished task');
+    await fetch(`${baseUrl}/api/tasks/${finished.id}`, { method: 'PATCH' });
+
+    const done = await (await fetch(`${baseUrl}/api/tasks?done=true`)).json();
+    const pending = await (await fetch(`${baseUrl}/api/tasks?done=false`)).json();
+    assert.ok(done.some((t) => t.id === finished.id));
+    assert.ok(!done.some((t) => t.id === open.id));
+    assert.ok(pending.some((t) => t.id === open.id));
+    assert.ok(pending.every((t) => t.done === false));
+  });
+
   test('rejects a task without a title', async () => {
     const res = await fetch(`${baseUrl}/api/tasks`, {
       method: 'POST',

@@ -1,0 +1,35 @@
+﻿Lab 7 | 2026-12-02 20:28:31 +05:30
+PS> node --version
+v24.21.0
+PS> npm ci --no-audit --no-fund
+added 80 packages in 7s
+PS> npm run lint; "exit code $LASTEXITCODE"
+exit code 0
+PS> npm test
+▶ health and version endpoints
+  ✔ GET /health returns ok (128.609ms)
+  ✔ GET /api/version reports the build metadata (10.2639ms)
+  ✔ buildInfo falls back to local defaults (0.6282ms)
+✔ health and version endpoints (141.3271ms)
+▶ task API
+  ✔ creates, reads, toggles and deletes a task (25.6044ms)
+  ✔ rejects a task without a title (8.9859ms)
+  ✔ rejects invalid JSON (5.2712ms)
+  ✔ task store assigns increasing ids (0.5264ms)
+✔ task API (41.2764ms)
+▶ static frontend
+  ✔ GET / serves the HTML page (10.6293ms)
+  ✔ blocks path traversal (3.5135ms)
+  ✔ unknown files return 404 (3.4596ms)
+✔ static frontend (18.5192ms)
+ℹ tests 10
+ℹ suites 3
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 524.4535
+PS> npm run build
+Built 4 files into dist/: app.js, index.html, styles.css, version.json
+{"app":"lab7-cicd","version":"1.0.0","commit":"local","build":"dev","pipeline":"local","environment":"static","builtAt":"2026-12-02T14:58:45.459Z"}

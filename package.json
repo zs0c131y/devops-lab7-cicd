@@ -1,6 +1,6 @@
 ﻿{
   "name": "lab7-cicd",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DevOps Lab 7: a small Node.js task service built, tested and deployed by Jenkins and GitHub Actions pipelines",
   "main": "src/server.js",
   "type": "commonjs",

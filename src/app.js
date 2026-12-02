@@ -109,7 +109,7 @@ function createApp({ env = process.env, store = createTaskStore() } = {}) {
   const startedAt = Date.now();
 
   return async function handler(req, res) {
-    const { pathname } = new URL(req.url, 'http://localhost');
+    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
     const taskMatch = pathname.match(/^\/api\/tasks\/(\d+)$/);
 
     try {
@@ -125,7 +125,15 @@ function createApp({ env = process.env, store = createTaskStore() } = {}) {
       }
 
       if (pathname === '/api/tasks') {
-        if (req.method === 'GET') return sendJson(res, 200, store.list());
+        if (req.method === 'GET') {
+          // Optional ?done=true|false filter.
+          const done = searchParams.get('done');
+          const tasks = store.list();
+          if (done === 'true' || done === 'false') {
+            return sendJson(res, 200, tasks.filter((t) => t.done === (done === 'true')));
+          }
+          return sendJson(res, 200, tasks);
+        }
         if (req.method === 'POST') {
           const body = await readJsonBody(req);
           const title = typeof body.title === 'string' ? body.title.trim() : '';
