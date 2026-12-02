@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+﻿# syntax=docker/dockerfile:1
 
 FROM node:24-alpine
 
@@ -12,7 +12,7 @@ COPY src ./src
 COPY public ./public
 
 # Build metadata injected by Jenkins / GitHub Actions / GitLab CI.
-ARG APP_VERSION=1.0.0
+ARG APP_VERSION
 ARG GIT_COMMIT=local
 ARG BUILD_NUMBER=dev
 ARG PIPELINE=local

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const PACKAGE_VERSION = require('../package.json').version;
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -21,7 +22,7 @@ const CONTENT_TYPES = {
 function buildInfo(env = process.env) {
   return {
     app: 'lab7-cicd',
-    version: env.APP_VERSION || '1.0.0',
+    version: env.APP_VERSION || PACKAGE_VERSION,
     commit: env.GIT_COMMIT || 'local',
     build: env.BUILD_NUMBER || 'dev',
     pipeline: env.PIPELINE || 'local',
