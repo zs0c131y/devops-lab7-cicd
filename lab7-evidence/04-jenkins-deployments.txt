@@ -1,0 +1,16 @@
+﻿Lab 7 | 2026-12-02 20:36:51 +05:30
+PS> docker ps --filter name=lab7-
+NAMES             IMAGE                       STATUS                        PORTS
+lab7-production   lab7-cicd:1.1.0-3-99b3c23   Up About a minute (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+lab7-staging      lab7-cicd:1.1.0-3-99b3c23   Up About a minute (healthy)   0.0.0.0:3001->3000/tcp, [::]:3001->3000/tcp
+lab7-jenkins      lab7-jenkins:latest         Up 7 minutes                  0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+PS> curl.exe -s http://localhost:3001/api/version
+{"app":"lab7-cicd","version":"1.1.0","commit":"99b3c23","build":"3","pipeline":"jenkins","environment":"staging","builtAt":"2026-12-02T15:05:13Z"}
+PS> curl.exe -s http://localhost:3000/api/version
+{"app":"lab7-cicd","version":"1.1.0","commit":"99b3c23","build":"3","pipeline":"jenkins","environment":"production","builtAt":"2026-12-02T15:05:13Z"}
+PS> curl.exe -s http://localhost:3000/health
+{"status":"ok","uptimeSeconds":86}
+PS> curl.exe -s -X POST http://localhost:3000/api/tasks -H "Content-Type: application/json" -d "@task.json"
+{"id":2,"title":"Submit Lab 7","done":false,"createdAt":"2026-12-02T15:07:16.699Z"}
+PS> curl.exe -s "http://localhost:3000/api/tasks?done=false"
+[{"id":2,"title":"Submit Lab 7","done":false,"createdAt":"2026-12-02T15:07:16.699Z"}]

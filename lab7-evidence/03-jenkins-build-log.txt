@@ -1,0 +1,46 @@
+﻿Lab 7 | 2026-12-02 20:36:36 +05:30
+PS> curl.exe -s http://localhost:8080/job/lab7-cicd/3/consoleText   (excerpt)
+Started by an SCM change
+Obtained Jenkinsfile from git https://github.com/zs0c131y/devops-lab7-cicd.git
+== Stage: Declarative: Checkout SCM
+== Stage: Checkout
+[15:05:14] Building lab7-cicd 1.1.0 at commit 99b3c23 as image tag 1.1.0-3-99b3c23
+[15:05:14] v24.23.0
+[15:05:14] 11.21.3
+[15:05:14] Docker version 29.10.1, build c48360f
+== Stage: Install
+[15:05:15] added 80 packages in 855ms
+== Stage: Lint
+== Stage: Unit Test
+[15:05:16] ℹ tests 11
+[15:05:16] ℹ pass 11
+[15:05:16] ℹ fail 0
+[15:05:16] Recording test results
+== Stage: Build
+[15:05:17] Built 4 files into dist/: app.js, index.html, styles.css, version.json
+[15:05:17] Archiving artifacts
+== Stage: Docker Image
+[15:05:24] lab7-cicd    1.1.0-3-99b3c23   b8bbf1aa2cf0   244MB
+[15:05:24] lab7-cicd    1.1.0-2-69d3c1a   6c796fd6268a   244MB
+== Stage: Deploy to Staging
+[15:05:24] Staging is running image lab7-cicd:1.1.0-3-99b3c23 on http://localhost:3001
+== Stage: Smoke Test Staging
+[15:05:25] PASS GET /health returns status ok
+[15:05:25] PASS deployed commit 99b3c23 matches 99b3c23
+[15:05:25] PASS GET / serves the frontend
+[15:05:25] PASS POST /api/tasks creates a task
+[15:05:25] PASS DELETE /api/tasks/:id removes it
+[15:05:25] Smoke test passed for http://lab7-staging:3000
+== Stage: Approval   (skipped: REQUIRE_APPROVAL=false)
+== Stage: Deploy to Production
+[15:05:25] Previous production image: lab7-cicd:1.1.0-2-69d3c1a
+[15:05:26] Production is running image lab7-cicd:1.1.0-3-99b3c23 on http://localhost:3000
+== Stage: Smoke Test Production
+[15:05:26] PASS GET /health returns status ok
+[15:05:26] PASS deployed commit 99b3c23 matches 99b3c23
+[15:05:26] PASS GET / serves the frontend
+[15:05:26] PASS POST /api/tasks creates a task
+[15:05:26] PASS DELETE /api/tasks/:id removes it
+[15:05:26] Smoke test passed for http://lab7-production:3000
+[15:05:27] Pipeline succeeded: lab7-cicd:1.1.0-3-99b3c23 is live in staging (port 3001) and production (port 3000)
+Finished: SUCCESS

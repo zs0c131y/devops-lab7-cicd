@@ -1,0 +1,31 @@
+﻿Lab 7 | 2026-12-02 20:36:51 +05:30
+PS> gh run list -R zs0c131y/devops-lab7-cicd
+completed	success	Read the app version from package.json in every pipeline	CI/CD	main	push	46909930498	1m36s	2026-12-02T15:03:30Z
+completed	success	Add done filter to the task API and release 1.1.0	CI/CD	main	push	46909424654	1m55s	2026-12-02T15:01:01Z
+completed	success	Add Lab 7 CI/CD pipelines for Jenkins, GitHub Actions and GitLab CI	CI/CD	main	push	46908828295	1m38s	2026-12-02T14:58:04Z
+PS> gh run view 46909930498 -R zs0c131y/devops-lab7-cicd
+✓ main CI/CD · 46909930498
+Triggered via push about 3 minutes ago
+JOBS
+✓ Build and test in 18s (ID 143562271887)
+✓ Docker image in 28s (ID 143562512033)
+✓ Deploy to staging in 22s (ID 143562875523)
+✓ Deploy to production (GitHub Pages) in 13s (ID 143563183422)
+ARTIFACTS
+zs0c131y~devops-lab7-cicd~NRYQ1B.dockerbuild
+PS> gh run view --job 143562271887 --log -R zs0c131y/devops-lab7-cicd   (test summary)
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+PS> gh run view --job 143562875523 --log -R zs0c131y/devops-lab7-cicd   (deploy + smoke test)
+Status: Downloaded newer image for ghcr.io/zs0c131y/devops-lab7-cicd:99b3c2353c33634bb169beb7f2143e7ba6aba64f
+PASS GET /health returns status ok
+PASS deployed commit 99b3c2353c33634bb169beb7f2143e7ba6aba64f matches 99b3c2353c33634bb169beb7f2143e7ba6aba64f
+PASS GET / serves the frontend
+PASS POST /api/tasks creates a task
+PASS DELETE /api/tasks/:id removes it
+Smoke test passed for http://localhost:3000
+PS> gh run view --job 143563183422 --log -R zs0c131y/devops-lab7-cicd   (production verification)
+  "version": "1.1.0",
+  "commit": "99b3c2353c33634bb169beb7f2143e7ba6aba64f",
+Production serves commit 99b3c2353c33634bb169beb7f2143e7ba6aba64f

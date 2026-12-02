@@ -1,0 +1,28 @@
+﻿Lab 7 | 2026-12-02 20:36:36 +05:30
+PS> docker compose -f jenkins\docker-compose.yml ps
+NAME           IMAGE                 STATUS         PORTS
+lab7-jenkins   lab7-jenkins:latest   Up 7 minutes   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+PS> docker exec lab7-jenkins sh -c "java -version 2>&1 | head -1; node -v; npm -v; docker --version"
+openjdk version "21.0.13.1" 2026-11-17 LTS
+v24.23.0
+11.21.3
+Docker version 29.10.1, build c48360f
+PS> curl.exe -s "http://localhost:8080/api/json?tree=jobs[name,color]"
+{"_class":"hudson.model.Hudson","jobs":[{"_class":"org.jenkinsci.plugins.workflow.job.WorkflowJob","name":"lab7-cicd","color":"blue"}]}
+PS> curl.exe -sI http://localhost:8080/ | Select-String X-Jenkins:
+X-Jenkins: 2.580.3
+PS> docker exec lab7-jenkins cat /var/jenkins_home/casc/jenkins.yaml | Select-Object -First 14
+jenkins:
+  systemMessage: "DevOps Lab 7: Jenkins configured as code. Job lab7-cicd builds, tests and deploys the lab7-cicd service."
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          name: "Lab 7 Admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: true

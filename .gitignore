@@ -4,3 +4,5 @@ reports/
 .env
 *.log
 ~$*.docx
+*.docx
+*.pdf
